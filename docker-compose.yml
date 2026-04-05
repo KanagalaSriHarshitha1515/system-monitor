@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: sri291659/system-monitor-backend
+    container_name: system-monitor-backend
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    pid: host
+
+  frontend:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    image: sri291659/system-monitor-frontend
+    container_name: system-monitor-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

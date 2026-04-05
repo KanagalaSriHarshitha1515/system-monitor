@@ -1,0 +1,136 @@
+<!-- Toast -->
+<div class="toast" [class.show]="toast" [class.success]="toastType==='success'" [class.error]="toastType==='error'">
+  {{ toast }}
+</div>
+
+<div class="app-shell">
+  <!-- Header -->
+  <header class="top-bar">
+    <h1 class="app-title">System Monitoring Tool</h1>
+    <div class="top-actions">
+      <span class="clock">{{ now | date:'HH:mm:ss' }}</span>
+      <span class="status-pill" [class.online]="connected" [class.offline]="!connected">
+        {{ connected ? '● Live' : '○ Offline' }}
+      </span>
+      <button class="btn-export" (click)="exportCsv()">Export CSV</button>
+    </div>
+  </header>
+
+  <!-- Stat Cards Row -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">CPU</div>
+      <div class="stat-value" [style.color]="barColor(metrics.cpu)">{{ metrics.cpu.toFixed(1) }}%</div>
+      <div class="gauge-track"><div class="gauge-fill" [style.width.%]="metrics.cpu" [style.background]="barColor(metrics.cpu)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">RAM</div>
+      <div class="stat-value" [style.color]="barColor(metrics.ram)">{{ metrics.ram.toFixed(1) }}%</div>
+      <div class="gauge-track"><div class="gauge-fill" [style.width.%]="metrics.ram" [style.background]="barColor(metrics.ram)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">DISK</div>
+      <div class="stat-value" [style.color]="barColor(metrics.disk)">{{ metrics.disk.toFixed(1) }}%</div>
+      <div class="gauge-track"><div class="gauge-fill" [style.width.%]="metrics.disk" [style.background]="barColor(metrics.disk)"></div></div>
+    </div>
+    <div class="stat-card stat-card-net">
+      <div class="stat-label">NETWORK</div>
+      <div class="net-row">
+        <span class="net-dir">↑ Sent</span>
+        <span class="net-val">{{ fmtNet(netSentRate) }}</span>
+      </div>
+      <div class="net-row">
+        <span class="net-dir">↓ Recv</span>
+        <span class="net-val">{{ fmtNet(netRecvRate) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content: Chart + Task Manager -->
+  <div class="main-grid">
+    <!-- Chart Panel -->
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <span class="panel-title">SYSTEM LOAD HISTORY (5 MIN WINDOW)</span>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:#f97316"></span> CPU %</span>
+          <span class="legend-item"><span class="dot" style="background:#22c55e"></span> RAM %</span>
+          <span class="legend-item"><span class="dot" style="background:#06b6d4"></span> Disk %</span>
+        </div>
+      </div>
+      <canvas #chartCanvas class="chart-canvas"></canvas>
+    </div>
+
+    <!-- Network + Usage side panel -->
+    <div class="side-panels">
+      <div class="panel net-panel">
+        <div class="panel-title">NETWORK (KB/S)</div>
+        <div class="net-big">
+          <div class="net-big-item">
+            <span class="net-big-dir">↑ {{ fmtNet(netSentRate) }}</span>
+            <span class="net-big-label">Sent</span>
+          </div>
+          <div class="net-big-item">
+            <span class="net-big-dir">↓ {{ fmtNet(netRecvRate) }}</span>
+            <span class="net-big-label">Recv</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel usage-panel">
+        <div class="panel-title">CURRENT USAGE</div>
+        <div class="usage-item">
+          <span class="usage-val" [style.color]="barColor(metrics.ram)">{{ metrics.ram.toFixed(1) }}%</span>
+          <span class="usage-label">RAM</span>
+          <div class="gauge-track"><div class="gauge-fill" [style.width.%]="metrics.ram" [style.background]="barColor(metrics.ram)"></div></div>
+        </div>
+        <div class="usage-item">
+          <span class="usage-val" [style.color]="barColor(metrics.disk)">{{ metrics.disk.toFixed(1) }}%</span>
+          <span class="usage-label">DISK</span>
+          <div class="gauge-track"><div class="gauge-fill" [style.width.%]="metrics.disk" [style.background]="barColor(metrics.disk)"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Manager -->
+  <div class="panel task-panel">
+    <div class="panel-header">
+      <span class="panel-title">TASK MANAGER (LIVE)</span>
+    </div>
+
+    <div *ngIf="!connected" class="connecting">Connecting to Python server...</div>
+
+    <table *ngIf="connected" class="proc-table">
+      <thead>
+        <tr>
+          <th>PID</th>
+          <th>NAME</th>
+          <th>CPU</th>
+          <th>MEM</th>
+          <th>ACTION</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of processes; trackBy: trackPid">
+          <td class="mono">{{ p.pid }}</td>
+          <td class="proc-name">{{ p.name }}</td>
+          <td>
+            <div class="cpu-bar-wrap">
+              <div class="cpu-bar" [style.width.%]="Math.min(p.cpu_percent, 100)" [style.background]="barColor(p.cpu_percent)"></div>
+              <span class="mono">{{ p.cpu_percent.toFixed(1) }}%</span>
+            </div>
+          </td>
+          <td class="mono">{{ p.memory_mb.toFixed(1) }} MB</td>
+          <td>
+            <button class="btn-kill" (click)="killProcess(p.pid)" [disabled]="killing === p.pid">
+              <span *ngIf="killing !== p.pid">Kill</span>
+              <span *ngIf="killing === p.pid">...</span>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<router-outlet />
